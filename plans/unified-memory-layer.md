@@ -22,28 +22,20 @@ CLAUDE.md
 README.md
 ```
 
-### XDG data (`~/.local/share/glider/`) — personal data
+### XDG data (`~/.local/share/glider/`) — all glider-managed files
 
 ```
 ~/.local/share/glider/
   identity.md           # Who the user is, <1K tokens, manually maintained
   prompt.md             # System prompt (copied from template, user-editable)
-  registry.json         # Tracks known conversations and inclusion status
+  sources.json          # Source paths (managed by glider add/init)
+  conversations.json    # Conversation tracking (managed by glider discover/index)
   search.db             # FTS5 database (derived)
 ```
 
-### XDG config (`~/.config/glider/config.json`) — optional overrides
+### XDG config (`~/.config/glider/config.json`) — user preferences (optional)
 
-```json
-{
-  "sources": [
-    {"type": "claude-code", "path": "~/.claude/projects"},
-    {"type": "claude-web", "path": "~/Downloads/export.zip"}
-  ]
-}
-```
-
-If no config file exists, defaults are used.
+User-set preferences such as search result limit, snippet length, default status for new conversations. Absent by default; glider uses hardcoded defaults if missing.
 
 ### Wiring into Claude Code
 
@@ -74,7 +66,7 @@ Global AI config is never modified.
 - Under 1K tokens, evolves over time
 - Seeded as an empty file by `glider init`
 
-### 2. Registry (`registry.json`)
+### 2. Registry (`conversations.json`)
 
 Tracks all known conversations across all sources with abstract short IDs. Source-specific refs (UUIDs, session IDs, filenames) are hidden behind `cw-01`, `cc-01`, `md-01` etc.
 
@@ -116,7 +108,7 @@ Integration templates (`integrations/prompt.md`, skill files) are kept in versio
 | Source | Parser | What it indexes |
 |---|---|---|
 | Claude Web | `parse_claude_web()` | `conversations.json` → human + assistant messages |
-| Claude Code | `parse_claude_code()` | `*.jsonl` → type "user" + "assistant", text blocks only (concatenate `type=="text"` blocks, skip tool_use/tool_result entirely). Conversation name: first human message (truncated), like Claude Code's resume command. |
+| Claude Code | `parse_claude_code()` | `*.jsonl` → type "user" + "assistant", text blocks only (concatenate `type=="text"` blocks, skip tool_use/tool_result entirely). Conversation name: `"{project} — {first_message[:50]}"` where project = basename of `cwd` field. |
 | Markdown | `parse_markdown()` | Whole file as one message, sender `"human"` |
 
 When multiple Claude Web exports contain the same conversation UUID, the source listed later in config takes precedence.
@@ -150,19 +142,20 @@ CREATE VIRTUAL TABLE messages_fts USING fts5(
 5. Idempotent — safe to re-run. Overwrites template-derived files (prompt.md, skills) to update to latest version. Only seeds identity.md if it doesn't exist — never overwrites the user's writing.
 
 **`glider add <type> <path>`** — add source:
-1. Append `{"type": "<type>", "path": "<path>"}` to config sources list (skip if exact type+path already exists)
+1. Append `{"type": "<type>", "path": "<path>"}` to sources.json (skip if exact type+path already exists)
 2. Files stay where they are — glider reads in place
 3. Both zip and folder supported for formats that come as zip exports
 
 **`glider discover`** — registry management:
-1. Scan all sources in config (warn on stderr if a source path is missing, continue)
-2. Diff against registry, add new conversations as `"new"`
+1. Scan all sources (warn on stderr if a source path is missing, continue)
+2. Diff against conversations.json by `ref`, add new conversations as `"new"`
 3. Interactive by default: prompt user to include or exclude each new conversation
-4. Flags for scripting and AI skills: `--list` (JSON array of registry entries), `--include <id>`, `--exclude <id>`
-5. Save updated registry
+4. Flags: `--list` (JSON, no prompts), `--include <id>`, `--exclude <id>`
+5. `--refresh`: re-scan all sources and update `name`, `message_count`, `date_range` for existing entries matched by `ref`. Never touches `status` or `indexed_count`. Adds genuinely new conversations as `"new"` as usual. Use after a naming format change or to detect message count growth before indexing.
+6. Save updated conversations.json
 
 **`glider index`** — sync:
-1. Load registry (warn on stderr if a source path is missing, continue)
+1. Load conversations.json (warn on stderr if a source path is missing, continue)
 2. For `"included"`: if `message_count > indexed_count` → index new messages via `INSERT OR IGNORE`
 3. For entries in DB but no longer `"included"` → delete from DB
 4. Save registry, print summary

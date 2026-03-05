@@ -47,12 +47,12 @@ Everything is optional and extensible. No exports? The index is empty — no err
 Each command manages one layer of the pipeline:
 
 ```
-config → registry → database
+sources → conversations → database
 ```
 
 ```bash
 glider init           # Create data dirs, detect tools, add sources, copy skills
-glider add <type> <path> # Add a source to config
+glider add <type> <path> # Add a source to sources.json
 glider discover          # Scan sources → show conversations → interactively include/exclude
 glider index             # Index included conversations from registry → update database
 glider search <query>    # Query the database (JSON output, ranked, default limit 20)
@@ -72,7 +72,7 @@ glider add claude-web ~/archives/claude/2026-03-03/
 glider add markdown ~/notes/reflections.md
 ```
 
-Sources are stored in `$XDG_CONFIG_HOME/glider/config.json`:
+Sources are stored in `$XDG_DATA_HOME/glider/sources.json`:
 
 ```json
 {
@@ -85,11 +85,11 @@ Sources are stored in `$XDG_CONFIG_HOME/glider/config.json`:
 
 `glider init` also adds sources to this list (e.g. Claude Code sessions at `~/.claude/projects`). All sources are treated identically regardless of how they were added.
 
-When the same conversation appears in multiple sources, the source listed later in config takes precedence.
+When the same conversation appears in multiple sources, the source listed later in sources.json takes precedence.
 
 ### `glider discover`
 
-Scans all sources in config, updates the registry with new conversations, and interactively prompts you to include or exclude them. Warns on stderr if a source path is missing (does not error out).
+Scans all sources, updates conversations.json with new entries, and interactively prompts you to include or exclude them. Warns on stderr if a source path is missing (does not error out).
 
 Flags for scripting and AI skills:
 
@@ -110,6 +110,17 @@ glider discover --exclude cc-07   # Set a conversation to excluded
 Claude Code parsing extracts text content only — `tool_use` and `tool_result` blocks are skipped. Conversation names are derived from the first human message (like Claude Code's resume view). Markdown files are indexed as a single message with sender `"human"`.
 
 Adding new source types (ChatGPT, Perplexity, etc.) means adding a type keyword and parser — the rest of the pipeline is source-agnostic.
+
+### Artifacts and generated files
+
+Claude Web exports (`conversations.json`) contain only conversation text — not artifacts (documents, code files, HTML, etc.) generated during the session. Those exist only in the browser UI. To include them in glider's search index, download them manually and register each file as a `markdown` source:
+
+```bash
+glider add markdown ~/notes/my-artifact.md
+glider add markdown ~/downloads/report.html
+```
+
+Any plain-text file works — glider treats the whole file as a single searchable entry.
 
 ### Growing conversations
 
@@ -137,6 +148,14 @@ echo '@~/.local/share/glider/prompt.md' > ~/conversations/CLAUDE.md
 cd ~/conversations
 claude --system-prompt 'behave like claude web' --model claude-opus-4-6
 ```
+
+## Conversational workspace
+
+A natural place for glider-enabled conversation is a single high-level directory — not a coding project, but a place to discuss projects, directions, and ideas across all of your work. The conversation sessions from this directory get indexed by glider and become searchable context for future sessions.
+
+Over time the directory accumulates markdown notes: overviews, decisions, reflections on different areas of work. These are written by you or collaboratively during conversation. If a note is good enough to inform future sessions directly, add it as a `markdown` source and it too becomes searchable.
+
+The AI in these sessions can reference past conversations (`glider search`), read code in nearby directories if you point it there, and help you think at a level above any single project.
 
 ### Other CLIs
 
@@ -178,11 +197,12 @@ This repo (public, publishable)
 $XDG_DATA_HOME/glider/ (personal, private)
 ├── identity.md           # Who you are
 ├── prompt.md             # System prompt (copied from template, user-editable)
-├── registry.json         # Conversation tracking
+├── sources.json          # Source paths (managed by glider add/init)
+├── conversations.json    # Conversation tracking (managed by glider discover/index)
 └── search.db             # FTS5 database (derived)
 
-$XDG_CONFIG_HOME/glider/config.json
-└── sources list (type + path, ordered — last added wins for duplicates)
+$XDG_CONFIG_HOME/glider/config.json (optional)
+└── user preferences (search limit, snippet length, etc.)
 ```
 
 ## Design decisions

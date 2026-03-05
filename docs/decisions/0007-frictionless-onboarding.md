@@ -6,7 +6,7 @@ Accepted (revised — init merged into install, discover is interactive with scr
 
 ## Context
 
-The initial design required the user to manually create directories, write an identity document, add exports, discover conversations, hand-edit registry JSON, and build the index — all before starting their first conversation. This front-loads too much work and creates failure points for users who don't have exports yet or aren't ready to write an identity document.
+The initial design required the user to manually create directories, write an identity document, add exports, discover conversations, hand-edit conversations.json, and build the index — all before starting their first conversation. This front-loads too much work and creates failure points for users who don't have exports yet or aren't ready to write an identity document.
 
 ## Decision
 
@@ -21,14 +21,14 @@ The initial design required the user to manually create directories, write an id
 After install, the user can immediately start a conversation. Nothing is required before first use:
 - No exports? Index is empty, no errors.
 - No identity document content? Sessions work without it.
-- No registry decisions? Nothing is indexed until the user runs discover.
+- No conversations.json decisions? Nothing is indexed until the user runs discover.
 
-`glider discover` is interactive by default — it shows new conversations and prompts the user to include or exclude them inline. For scripting and AI skills, flags provide non-interactive access: `--list` (machine-readable output), `--include <id>`, `--exclude <id>`. No hand-editing of JSON required for the common case.
+`glider discover` is interactive by default — it shows new conversations and prompts the user to include or exclude them inline. For scripting and AI skills, flags provide non-interactive access: `--list` (machine-readable output), `--include <id>`, `--exclude <id>`, `--refresh` (re-scan and update metadata for existing entries). No hand-editing of JSON required for the common case.
 
 Features are added incrementally:
 - User writes identity when they want to
 - User adds exports when they have them
-- User curates the registry through interactive discover
+- User curates conversations.json through interactive discover
 
 **In-session management via skills.** For Claude Code, `/glider discover` and `/glider index` skills allow managing the memory layer from within a session.
 

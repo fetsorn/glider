@@ -12,15 +12,15 @@ Glider needs to set up data directories, detect installed AI CLIs, install tool-
 
 **Single command: `glider init`.** It does everything:
 
-1. Creates XDG data directories and seeds files (identity.md, prompt.md, registry.json)
+1. Creates XDG data directories and seeds files (identity.md, prompt.md, sources.json, conversations.json)
 2. Detects installed AI CLIs
-3. For each detected CLI: copies skills, adds known source paths to config
+3. For each detected CLI: copies skills, adds known source paths to sources.json
 4. Overwrites template-derived files (prompt.md, skills) to update to latest version. Only seeds identity.md if it doesn't exist — never overwrites the user's writing.
 5. Idempotent — safe to run again after installing new CLIs or updating glider
 
 For Claude Code specifically, `glider init`:
 - Copies `/search-chats` and `/glider` skills to `~/.claude/skills/`
-- Adds `~/.claude/projects` as a `claude-code` source in config
+- Adds `~/.claude/projects` as a `claude-code` source in sources.json
 - Does **not** modify `~/.claude/CLAUDE.md` (see ADR 0008)
 
 Skills assume `glider` is in PATH (same pattern as rtk). `glider init` warns if the binary is not found in PATH.

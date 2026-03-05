@@ -13,7 +13,7 @@ The initial design was built around Claude Code specifically. But the core probl
 **Glider is generic over AI CLI tools.** Claude Code is the first integration, not the only target.
 
 The architecture splits into:
-- **Core** (CLI-agnostic): `glider discover`, `glider index`, `glider search`, identity management, FTS5 indexing, registry. Works the same regardless of which AI tool consumes the data.
+- **Core** (CLI-agnostic): `glider discover`, `glider index`, `glider search`, identity management, FTS5 indexing, conversations.json. Works the same regardless of which AI tool consumes the data.
 - **Integrations** (CLI-specific): `glider init <cli>`. Each integration knows how to wire identity and search into a specific tool's configuration format.
 
 Any AI CLI that can read a text file (for identity) and execute shell commands (to query sqlite) can be integrated.

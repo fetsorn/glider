@@ -15,12 +15,12 @@ The tool (scripts, integration templates, docs) is general-purpose and publishab
 | What | Where | Version controlled? |
 |---|---|---|
 | Tool code, integration templates, docs | This repo | Yes, public |
-| Personal data | `$XDG_DATA_HOME/glider/` (default `~/.local/share/glider/`) | Yes, private |
-| Config overrides | `$XDG_CONFIG_HOME/glider/` (default `~/.config/glider/`) | Optional |
+| Personal data + glider-managed files | `$XDG_DATA_HOME/glider/` (default `~/.local/share/glider/`) | Yes, private |
+| User preferences | `$XDG_CONFIG_HOME/glider/config.json` | Optional |
 
-Data directory contains: `identity.md`, `prompt.md` (system prompt), `registry.json`, `search.db`.
+Data directory contains: `identity.md`, `prompt.md`, `sources.json`, `conversations.json`, `search.db`.
 
-Config file (`config.json`) overrides data dir path and source scan locations. If absent, defaults are used.
+Both `sources.json` (source paths) and `conversations.json` (conversation tracking) are managed by glider commands, not hand-edited by users — so they live in data, not config. Config (`config.json`) holds user preferences (search limits, snippet length, etc.) and is absent by default.
 
 XDG data directories and seed files are created by `glider init`, not manually by the user.
 
